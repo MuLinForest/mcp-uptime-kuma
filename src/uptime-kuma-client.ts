@@ -826,6 +826,29 @@ export class UptimeKumaClient {
   }
 
   /**
+   * Fetch the tag catalog synchronously from the server. Uptime Kuma does
+   * not push `tagList` events — it only responds to the `getTags` request —
+   * so relying on the push-populated cache returns stale (often empty) data.
+   * This method also refreshes `tagListCache` so subsequent cache reads work.
+   */
+  private fetchTagList(): Promise<Array<{ id: number; name: string; color: string }>> {
+    return new Promise((resolve, reject) => {
+      if (!this.socket || !this.socket.connected) {
+        reject(new Error('Not connected to server'));
+        return;
+      }
+      this.socket.emit('getTags', (res: ApiResponse & { tags?: Array<{ id: number; name: string; color: string }> }) => {
+        if (res.ok && res.tags) {
+          this.tagListCache = res.tags;
+          resolve(res.tags);
+        } else {
+          reject(new Error(res.msg || 'Failed to fetch tag list'));
+        }
+      });
+    });
+  }
+
+  /**
    * Bind a tag to a monitor (socket: `addMonitorTag`).
    */
   private addMonitorTag(tagID: number, monitorID: number, value: string): Promise<ApiResponse> {
@@ -879,8 +902,11 @@ export class UptimeKumaClient {
       desiredTags.map((t) => key(String(t.name), t.value as string | undefined))
     );
 
+    // Uptime Kuma never pushes `tagList` events, so the cache is unreliable
+    // — fetch the catalog synchronously via the `getTags` socket request.
+    const freshTags = await this.fetchTagList();
     const nameToID = new Map<string, number>();
-    for (const t of this.tagListCache) nameToID.set(t.name, t.id);
+    for (const t of freshTags) nameToID.set(t.name, t.id);
 
     for (const desired of desiredTags) {
       const name = String(desired.name);
