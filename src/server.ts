@@ -567,6 +567,8 @@ export async function createServer(config: UptimeKumaConfig): Promise<{ server: 
         maxredirects: z.coerce.number().optional().describe('Max HTTP redirects (default: 10)'),
         upsideDown: z.boolean().optional().describe('Invert status — treat up as down'),
         parent: z.coerce.number().nullable().optional().describe('Parent group monitor ID'),
+        docker_container: z.string().optional().describe('Container name or ID (required for docker type)'),
+        docker_host: z.coerce.number().optional().describe('Docker host ID (required for docker type; use listDockerHosts to find it)'),
       },
       outputSchema: {
         ok: z.boolean(),
@@ -628,6 +630,9 @@ export async function createServer(config: UptimeKumaConfig): Promise<{ server: 
         maxredirects: z.coerce.number().optional().describe('Max HTTP redirects'),
         upsideDown: z.boolean().optional().describe('Invert status'),
         active: z.boolean().optional().describe('Whether the monitor is active'),
+        parent: z.coerce.number().nullable().optional().describe('Parent group monitor ID — pass null to detach from group'),
+        docker_container: z.string().optional().describe('Container name or ID (docker type)'),
+        docker_host: z.coerce.number().optional().describe('Docker host ID (docker type; use listDockerHosts)'),
       },
       outputSchema: {
         ok: z.boolean(),
